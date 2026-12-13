@@ -16,15 +16,16 @@ jobs:
 
       - name: Ping Supabase
         run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 \
             "https://juewbxriakymsyoamizl.supabase.co/rest/v1/profiles?select=count" \
             -H "apikey: sb_publishable_-QgYgJU1nV3sxTpttCno_w_OnH93G9C" \
-            -H "Authorization: Bearer sb_publishable_-QgYgJU1nV3sxTpttCno_w_OnH93G9C")
+            -H "Authorization: Bearer sb_publishable_-QgYgJU1nV3sxTpttCno_w_OnH93G9C" \
+            || echo "000")
           echo "Supabase 응답 코드: $STATUS"
-          if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 300 ]; then
+          if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 300 ] 2>/dev/null; then
             echo "Supabase 활성 상태 유지 성공"
           else
-            echo "경고: 응답 코드 $STATUS (프로젝트가 정지됐을 수 있음)"
+            echo "경고: Supabase 응답 없음 또는 코드 $STATUS (정지 상태일 수 있음)"
           fi
 
       - name: 타임스탬프 커밋 (GitHub Actions 자동 비활성화 방지)
@@ -33,5 +34,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add keepalive.txt
-          git commit -m "chore: keepalive $(date -u '+%Y-%m-%d')" || echo "변경 없음"
+          git diff --cached --quiet && echo "변경 없음" || git commit -m "chore: keepalive $(date -u '+%Y-%m-%d')"
           git push
